@@ -9,11 +9,14 @@ cd "$(dirname "$0")" || {
 # Create ./databases if it does not exist.
 mkdir -p "./databases"
 
-# Load modules from teammates only if they exist.
-if [ -f "./modules/utils.sh" ]; then
-    source "./modules/utils.sh"
+# utils.sh is required for shared validation and error messages.
+if [ ! -f "./modules/utils.sh" ]; then
+    echo "Error: ./modules/utils.sh not found."
+    exit 1
 fi
+source "./modules/utils.sh"
 
+# Load table/data modules when they exist.
 if [ -f "./modules/table_ops.sh" ]; then
     source "./modules/table_ops.sh"
 fi

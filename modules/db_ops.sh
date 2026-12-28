@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# Database operations for the Bash DBMS.
+# Uses helpers from modules/utils.sh for input reading and error messages.
+
 # Call a table/data function from another module if it exists yet.
 run_table_function() {
     local function_name="$1"
@@ -15,27 +18,18 @@ run_table_function() {
 create_db() {
     local db_name
 
-    read -r -p "Enter new database name: " db_name || return
-
-    if [ -z "$db_name" ]; then
-        echo "Error: Database name cannot be empty."
-        return
-    fi
-
-    # Valid names use letters, numbers, and underscores only.
-    # They cannot start with a number.
-    if [[ ! "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo "Error: Invalid database name."
-        return
-    fi
+    read_name db_name "Enter new database name: " || return
 
     if [ -d "./databases/$db_name" ]; then
-        echo "Error: Database '$db_name' already exists."
+        print_error "Database '$db_name' already exists."
         return
     fi
 
-    mkdir -p "./databases/$db_name"
-    echo "Database '$db_name' created successfully."
+    if mkdir -p "./databases/$db_name"; then
+        echo "Database '$db_name' created successfully."
+    else
+        print_error "Could not create database '$db_name'."
+    fi
 }
 
 list_dbs() {
@@ -63,20 +57,10 @@ drop_db() {
 
     list_dbs
 
-    read -r -p "Enter database name to drop: " db_name || return
-
-    if [ -z "$db_name" ]; then
-        echo "Error: Database name cannot be empty."
-        return
-    fi
-
-    if [[ ! "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo "Error: Invalid database name."
-        return
-    fi
+    read_name db_name "Enter database name to drop: " || return
 
     if [ ! -d "./databases/$db_name" ]; then
-        echo "Error: Database '$db_name' does not exist."
+        print_error "Database '$db_name' does not exist."
         return
     fi
 
@@ -114,22 +98,12 @@ connect_db() {
     local db_path
     local choice
 
-    read -r -p "Enter database name to connect to: " db_name || return
-
-    if [ -z "$db_name" ]; then
-        echo "Error: Database name cannot be empty."
-        return
-    fi
-
-    if [[ ! "$db_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-        echo "Error: Invalid database name."
-        return
-    fi
+    read_name db_name "Enter database name to connect to: " || return
 
     db_path="./databases/$db_name"
 
     if [ ! -d "$db_path" ]; then
-        echo "Error: Database '$db_name' does not exist."
+        print_error "Database '$db_name' does not exist."
         return
     fi
 
