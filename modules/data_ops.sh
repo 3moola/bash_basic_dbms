@@ -46,7 +46,11 @@ insert_into_table() {
 
     # Join the values with ':' and append the row.
     local IFS=:
-    printf '%s\n' "${row[*]}" >> "$data_file" && print_success "Row inserted."
+    if printf '%s\n' "${row[*]}" >> "$data_file"; then
+        print_success "Row inserted."
+    else
+        print_error "Could not insert row."
+    fi
 }
 
 # Ask for a column by name; sets col to its position (starting at 1).
@@ -76,14 +80,14 @@ select_from_table() {
 
     case $choice in
         1)
-            column -t -s ':' "$data_file"
+            print_table "$data_file"
             ;;
         2)
             read_column || return
             read_value value "${types[col-1]}" "Enter value to match: " || return
             # Appending "" makes awk compare as text.
             V="$value" awk -F: -v c="$col" 'NR == 1 || $c "" == ENVIRON["V"] ""' "$data_file" |
-                column -t -s ':'
+                print_table
             ;;
         *)
             print_error "Invalid choice."
@@ -104,10 +108,14 @@ delete_from_table() {
 
     # Hidden temporary file, so list_tables never shows it.
     tmp="$1/.tmp.$$"
-    cp -p -- "$data_file" "$tmp" &&
+    if cp -p -- "$data_file" "$tmp" &&
         K="$key" awk -F: 'NR == 1 || $1 "" != ENVIRON["K"] ""' "$data_file" > "$tmp" &&
-        mv -- "$tmp" "$data_file" &&
+        mv -- "$tmp" "$data_file"; then
         print_success "Row deleted."
+    else
+        rm -f -- "$tmp"
+        print_error "Could not delete row."
+    fi
 }
 
 update_row() {
@@ -135,9 +143,13 @@ update_row() {
     done
 
     tmp="$1/.tmp.$$"
-    cp -p -- "$data_file" "$tmp" &&
+    if cp -p -- "$data_file" "$tmp" &&
         K="$key" V="$value" awk -F: -v OFS=: -v c="$col" \
             'NR > 1 && $1 "" == ENVIRON["K"] "" { $c = ENVIRON["V"] } { print }' "$data_file" > "$tmp" &&
-        mv -- "$tmp" "$data_file" &&
+        mv -- "$tmp" "$data_file"; then
         print_success "Row updated."
+    else
+        rm -f -- "$tmp"
+        print_error "Could not update row."
+    fi
 }

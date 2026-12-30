@@ -20,7 +20,7 @@ create_db() {
 
     read_name db_name "Enter new database name: " || return
 
-    if [ -d "./databases/$db_name" ]; then
+    if [ -e "./databases/$db_name" ]; then
         print_error "Database '$db_name' already exists."
         return
     fi

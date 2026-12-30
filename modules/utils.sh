@@ -3,6 +3,29 @@
 # Field separator is ':' and column types are 'int' or 'str'.
 
 print_error()   { printf '\033[31mError: %s\033[0m\n' "$*" >&2; }
+print_success() { printf '\033[32m%s\033[0m\n' "$*"; }
+
+# print_table [file] : print colon-separated data in aligned columns.
+# Reads from stdin when no file is given. Falls back to awk if 'column' is missing.
+print_table() {
+    local input=()
+    [[ $# -gt 0 ]] && input=("$1")
+
+    if command -v column >/dev/null 2>&1; then
+        column -t -s ':' "${input[@]}"
+    else
+        awk -F: '
+            { rows[NR] = $0
+              for (i = 1; i <= NF; i++) if (length($i) > w[i]) w[i] = length($i) }
+            END {
+              for (r = 1; r <= NR; r++) {
+                n = split(rows[r], f, ":")
+                for (i = 1; i <= n; i++) printf "%-*s", w[i] + 2, f[i]
+                printf "\n"
+              }
+            }' "${input[@]}"
+    fi
+}
 
 # Database, table and column names: a letter first, then letters, digits or _.
 # No spaces or symbols, at most 64 characters.
@@ -45,7 +68,7 @@ read_name() {
             printf -v "$1" '%s' "$_input"
             return 0
         fi
-        print_error "Start with a letter; use only letters, digits and _."
+        print_error "Start with a letter; use only letters, digits and _ (max 64 chars)."
     done
     return 1
 }
