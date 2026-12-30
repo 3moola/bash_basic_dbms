@@ -92,6 +92,7 @@ connect_db() {
     echo "Connected to database '$db_name'."
 
     while true; do
+        clear_screen
         show_db_menu "$db_name"
 
         if ! read -r -p "Enter your choice: " choice; then
@@ -111,5 +112,7 @@ connect_db() {
             8) echo "Back to Main Menu."; return ;;
             *) echo "Invalid choice. Please enter a number from 1 to 8." ;;
         esac
+
+        wait_for_enter
     done
 }

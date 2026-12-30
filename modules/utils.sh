@@ -5,6 +5,18 @@
 print_error()   { printf '\033[31mError: %s\033[0m\n' "$*" >&2; }
 print_success() { printf '\033[32m%s\033[0m\n' "$*"; }
 
+# clear_screen : clear the terminal when output is a terminal.
+clear_screen() {
+    [[ -t 1 ]] || return 0
+    command -v clear >/dev/null 2>&1 && clear || printf '\033[2J\033[H'
+}
+
+# wait_for_enter : hold messages on screen until the user presses Enter.
+wait_for_enter() {
+    [[ -t 0 ]] || return 0
+    read -r -p "Press Enter to continue..." _ || true
+}
+
 # print_table [file] : print colon-separated data in aligned columns.
 # Reads from stdin when no file is given. Falls back to awk if 'column' is missing.
 print_table() {

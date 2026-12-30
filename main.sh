@@ -30,6 +30,7 @@ EOF
 }
 
 while true; do
+    clear_screen
     show_main_menu
     read -r -p "Enter your choice: " choice || {
         echo
@@ -45,4 +46,6 @@ while true; do
         5) echo "Goodbye!"; exit 0 ;;
         *) echo "Invalid choice. Please enter a number from 1 to 5." ;;
     esac
+
+    wait_for_enter
 done
