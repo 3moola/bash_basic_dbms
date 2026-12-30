@@ -109,3 +109,35 @@ delete_from_table() {
         mv -- "$tmp" "$data_file" &&
         print_success "Row deleted."
 }
+
+update_row() {
+    local data_file cols types key col value tmp
+
+    load_table "$1" || return
+    read_value key "${types[0]}" "Enter ${cols[0]} (Primary Key) to update: " || return
+
+    if ! pk_exists "$key" "$data_file"; then
+        print_error "No row with Primary Key '$key'."
+        return
+    fi
+
+    read_column || return
+
+    while true; do
+        read_value value "${types[col-1]}" "Enter new value (${types[col-1]}): " || return
+
+        # A new Primary Key must not belong to another row.
+        if (( col == 1 )) && [[ $value != "$key" ]] && pk_exists "$value" "$data_file"; then
+            print_error "Primary Key '$value' already exists."
+            continue
+        fi
+        break
+    done
+
+    tmp="$1/.tmp.$$"
+    cp -p -- "$data_file" "$tmp" &&
+        K="$key" V="$value" awk -F: -v OFS=: -v c="$col" \
+            'NR > 1 && $1 "" == ENVIRON["K"] "" { $c = ENVIRON["V"] } { print }' "$data_file" > "$tmp" &&
+        mv -- "$tmp" "$data_file" &&
+        print_success "Row updated."
+}
