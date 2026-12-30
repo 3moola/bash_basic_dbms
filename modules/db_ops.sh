@@ -1,19 +1,7 @@
 #!/usr/bin/env bash
 
 # Database operations for the Bash DBMS.
-# Uses helpers from modules/utils.sh for input reading and error messages.
-
-# Call a table/data function from another module if it exists yet.
-run_table_function() {
-    local function_name="$1"
-    local db_path="$2"
-
-    if declare -F "$function_name" > /dev/null 2>&1; then
-        "$function_name" "$db_path"
-    else
-        echo "Not implemented yet."
-    fi
-}
+# Uses helpers from modules/utils.sh.
 
 create_db() {
     local db_name
@@ -33,8 +21,7 @@ create_db() {
 }
 
 list_dbs() {
-    local db_path
-    local found=0
+    local db_path found=0
 
     for db_path in ./databases/*; do
         if [ -d "$db_path" ]; then
@@ -52,11 +39,9 @@ list_dbs() {
 }
 
 drop_db() {
-    local db_name
-    local confirm
+    local db_name confirm
 
     list_dbs
-
     read_name db_name "Enter database name to drop: " || return
 
     if [ ! -d "./databases/$db_name" ]; then
@@ -78,28 +63,25 @@ drop_db() {
 }
 
 show_db_menu() {
-    local db_name="$1"
+    cat <<EOF
 
-    echo
-    echo "========== Database: $db_name =========="
-    echo "1. Create Table"
-    echo "2. List Tables"
-    echo "3. Drop Table"
-    echo "4. Insert into Table"
-    echo "5. Select From Table"
-    echo "6. Delete From Table"
-    echo "7. Update Row"
-    echo "8. Back to Main Menu"
-    echo "========================================"
+========== Database: $1 ==========
+1. Create Table
+2. List Tables
+3. Drop Table
+4. Insert into Table
+5. Select From Table
+6. Delete From Table
+7. Update Row
+8. Back to Main Menu
+========================================
+EOF
 }
 
 connect_db() {
-    local db_name
-    local db_path
-    local choice
+    local db_name db_path choice
 
     read_name db_name "Enter database name to connect to: " || return
-
     db_path="./databases/$db_name"
 
     if [ ! -d "$db_path" ]; then
@@ -119,34 +101,15 @@ connect_db() {
         fi
 
         case "$choice" in
-            1)
-                run_table_function "create_table" "$db_path"
-                ;;
-            2)
-                run_table_function "list_tables" "$db_path"
-                ;;
-            3)
-                run_table_function "drop_table" "$db_path"
-                ;;
-            4)
-                run_table_function "insert_into_table" "$db_path"
-                ;;
-            5)
-                run_table_function "select_from_table" "$db_path"
-                ;;
-            6)
-                run_table_function "delete_from_table" "$db_path"
-                ;;
-            7)
-                run_table_function "update_row" "$db_path"
-                ;;
-            8)
-                echo "Back to Main Menu."
-                return
-                ;;
-            *)
-                echo "Invalid choice. Please enter a number from 1 to 8."
-                ;;
+            1) create_table "$db_path" ;;
+            2) list_tables "$db_path" ;;
+            3) drop_table "$db_path" ;;
+            4) insert_into_table "$db_path" ;;
+            5) select_from_table "$db_path" ;;
+            6) delete_from_table "$db_path" ;;
+            7) update_row "$db_path" ;;
+            8) echo "Back to Main Menu."; return ;;
+            *) echo "Invalid choice. Please enter a number from 1 to 8." ;;
         esac
     done
 }

@@ -4,8 +4,8 @@
 # Data file: <db>/<table>, line 1 is the header, fields are separated by ':'.
 # Metadata:  <db>/.<table>_meta, "table_name:..", "cols_count:..", then "column:type".
 
-# Ask for a table and load its details into the caller's variables:
-# data_file, cols (column names) and types. Column 1 is the Primary Key.
+# Ask for a table and set the caller's variables: data_file, cols, types.
+# Column 1 is the Primary Key.
 load_table() {
     local table_name meta_file name type
 
@@ -34,7 +34,6 @@ insert_into_table() {
     for i in "${!cols[@]}"; do
         while true; do
             read_value value "${types[i]}" "Enter ${cols[i]} (${types[i]}): " || return
-
             if (( i == 0 )) && pk_exists "$value" "$data_file"; then
                 print_error "Primary Key '$value' already exists."
                 continue
@@ -44,7 +43,6 @@ insert_into_table() {
         row+=("$value")
     done
 
-    # Join the values with ':' and append the row.
     local IFS=:
     if printf '%s\n' "${row[*]}" >> "$data_file"; then
         print_success "Row inserted."
@@ -56,6 +54,7 @@ insert_into_table() {
 # Ask for a column by name; sets col to its position (starting at 1).
 read_column() {
     local name i
+
     echo "Columns: ${cols[*]}"
     while read_name name "Enter column name: "; do
         for i in "${!cols[@]}"; do
