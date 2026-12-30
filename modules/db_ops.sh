@@ -102,13 +102,13 @@ connect_db() {
         fi
 
         case "$choice" in
-            1) create_table "$db_path" ;;
-            2) list_tables "$db_path" ;;
-            3) drop_table "$db_path" ;;
-            4) insert_into_table "$db_path" ;;
-            5) select_from_table "$db_path" ;;
-            6) delete_from_table "$db_path" ;;
-            7) update_row "$db_path" ;;
+            1) can create_table && create_table "$db_path" ;;
+            2) can list_tables && list_tables "$db_path" ;;
+            3) can drop_table && drop_table "$db_path" ;;
+            4) can insert_into_table && insert_into_table "$db_path" ;;
+            5) can select_from_table && select_from_table "$db_path" ;;
+            6) can delete_from_table && delete_from_table "$db_path" ;;
+            7) can update_row && update_row "$db_path" ;;
             8) echo "Back to Main Menu."; return ;;
             *) echo "Invalid choice. Please enter a number from 1 to 8." ;;
         esac
