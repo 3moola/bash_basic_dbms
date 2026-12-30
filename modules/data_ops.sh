@@ -48,3 +48,64 @@ insert_into_table() {
     local IFS=:
     printf '%s\n' "${row[*]}" >> "$data_file" && print_success "Row inserted."
 }
+
+# Ask for a column by name; sets col to its position (starting at 1).
+read_column() {
+    local name i
+    echo "Columns: ${cols[*]}"
+    while read_name name "Enter column name: "; do
+        for i in "${!cols[@]}"; do
+            if [[ ${cols[i]} == "$name" ]]; then
+                col=$((i + 1))
+                return 0
+            fi
+        done
+        print_error "Column '$name' does not exist."
+    done
+    return 1
+}
+
+select_from_table() {
+    local data_file cols types choice col value
+
+    load_table "$1" || return
+
+    echo "1. Select all"
+    echo "2. Select with condition"
+    read -r -p "Enter your choice: " choice || return
+
+    case $choice in
+        1)
+            column -t -s ':' "$data_file"
+            ;;
+        2)
+            read_column || return
+            read_value value "${types[col-1]}" "Enter value to match: " || return
+            # Appending "" makes awk compare as text.
+            V="$value" awk -F: -v c="$col" 'NR == 1 || $c "" == ENVIRON["V"] ""' "$data_file" |
+                column -t -s ':'
+            ;;
+        *)
+            print_error "Invalid choice."
+            ;;
+    esac
+}
+
+delete_from_table() {
+    local data_file cols types key tmp
+
+    load_table "$1" || return
+    read_value key "${types[0]}" "Enter ${cols[0]} (Primary Key) to delete: " || return
+
+    if ! pk_exists "$key" "$data_file"; then
+        print_error "No row with Primary Key '$key'."
+        return
+    fi
+
+    # Hidden temporary file, so list_tables never shows it.
+    tmp="$1/.tmp.$$"
+    cp -p -- "$data_file" "$tmp" &&
+        K="$key" awk -F: 'NR == 1 || $1 "" != ENVIRON["K"] ""' "$data_file" > "$tmp" &&
+        mv -- "$tmp" "$data_file" &&
+        print_success "Row deleted."
+}
